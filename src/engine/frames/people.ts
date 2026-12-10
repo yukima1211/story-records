@@ -42,8 +42,8 @@ export const child = person({
 });
 
 // ─── II  巻きかけ — an old woman on a low stool ───
-// A red thread comes out of the gate. With the temari she winds that thread onto it;
-// without it she holds the end and draws it in, hand over hand.
+// With the temari: finds it on the stone and turns it in her hands, as if winding it.
+// Without it: hands in her lap; she reaches toward the empty stone and stops short.
 const OLD = 0.9;
 const STOOL = 0.075;
 export const grandmother = person({
@@ -66,14 +66,13 @@ export const grandmother = person({
     7: { rotY: 0.3, aL: -1.25, aLz: 0.4, aR: -0.85, aRz: 0.15, headX: 0.45, lean: 0.25 },
     8: { rotY: 0.35, aL: -1.5, aLz: 0.35, aR: -1.45, aRz: -0.35, headX: 0.55, lean: 0.3 },
     18: { rotY: 0.75, aL: -0.9, aR: -0.9, headX: -0.3, lean: 0.18 },
-    20: { rotY: 0.6, aL: -0.8, aR: -1.45, aRz: -0.1, headX: 0, lean: 0.2 },
-    22: { rotY: 0.6, aL: -1.45, aLz: 0.2, aR: -0.8, headX: 0.1, lean: 0.24 },
-    24: { rotY: 0.65, aL: -0.8, aR: -1.45, aRz: -0.1, headX: 0.15, lean: 0.24 },
+    20: { rotY: 0.6, aL: -0.75, aR: -0.75, aLz: 0.3, aRz: -0.3, headX: 0.35, lean: 0.14 },
+    22: { rotY: 0.7, aL: -0.75, aLz: 0.3, aR: -1.15, headX: 0.3, lean: 0.3 },
+    24: { rotY: 0.75, aL: -0.75, aLz: 0.3, aR: -1.25, headX: 0.25, lean: 0.34 },
     26: { rotY: 0.85, aL: -1.25, aR: -1.3, aLz: 0.3, aRz: -0.3, headX: -0.35, lean: 0.12 },
   },
   // wound in the left hand
   held: (fj, g, f) => (fj <= 4 ? handsMid(g, f) : handPos(g, f.handL).add(new THREE.Vector3(0.018, 0.02, 0.02))),
-  thread: true,
 });
 
 // ─── III  一礼 — a man ───
@@ -138,9 +137,9 @@ export const mother = person({
 });
 
 // ─── VI  残照 — a young woman ───
-// The old woman, fifty years before. A red thread runs from her into the gate too.
+// The old woman, fifty years before.
 // With the temari: tosses it straight up and lets it hang there before it falls.
-// Without it: winds the thread round her finger, then holds it out to the gate.
+// Without it: reaches down toward the empty stone, stops just short, draws the hand back.
 const MAIDEN = 0.98;
 export const maiden = person({
   figure: ({ kit, figureMat }: FrameArgs) => {
@@ -159,10 +158,10 @@ export const maiden = person({
     7: { rotY: 0.1, aL: -2.0, aR: -2.0, aLz: 0.25, aRz: -0.25, headX: -0.7 },
     8: { rotY: 0.1, aL: -2.15, aR: -2.15, aLz: 0.25, aRz: -0.25, headX: -0.8 },
     18: { rotY: 0.9, aL: -0.6, aR: -0.6, headX: -0.3 },
-    20: { rotY: 0.5, aL: -0.3, aR: -1.3, aRz: -0.2, headX: 0.25 },
-    22: { rotY: 0.3, aL: -1.4, aLz: 0.4, aR: -1.6, aRz: -0.3, headX: 0.4 },
-    24: { rotY: 0.6, aL: -0.4, aR: -1.3, headX: 0.05 },
-    26: { rotY: 0.95, aL: -0.3, aR: -1.7, aRz: -0.1, headX: -0.2 },
+    20: { rotY: 0.6, aL: -0.3, aR: -0.5, headX: 0.35 },
+    22: { rotY: 0.8, aL: -0.3, aR: -1.0, headX: 0.45, lean: 0.2 },
+    24: { rotY: 0.85, aL: -0.3, aR: -1.1, headX: 0.5, lean: 0.26 },
+    26: { rotY: 0.95, aL: -0.6, aR: -1.7, aRz: -0.45, headX: -0.2 },
   },
   held: (fj, g, f) => {
     const m = handsMid(g, f);
@@ -172,5 +171,4 @@ export const maiden = person({
     if (fj === 8) return m.add(new THREE.Vector3(0, 0.28, 0));
     return m;
   },
-  thread: true,
 });

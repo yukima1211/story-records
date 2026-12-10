@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DECK_TOP, FRAMES, PLATTER_H, PLATTER_TOP, READINGS } from '../data/player';
+import { DECK_TOP, PLATTER_H, PLATTER_TOP, READINGS } from '../data/player';
 import type { Kit } from './kit';
 
 // ───────────────────────────────────────────────────────────
@@ -21,10 +21,9 @@ export const COVER_H = 3.4;
 /** how far the cover rises when it is opened */
 export const COVER_LIFT = 6.4;
 
-export type ControlKind = 'speed' | 'play' | 'strobe' | 'direction' | 'phase' | 'cover';
+export type ControlKind = 'play' | 'strobe' | 'cover';
 
 export interface Controls {
-  speedKnob: THREE.Group;
   playCap: THREE.Mesh;
   playRing: THREE.Mesh;
   strobeGem: THREE.Mesh;
@@ -32,8 +31,6 @@ export interface Controls {
   strobeCollar: THREE.Group;
   /** one pip per detent (0 = off), lit at the current one */
   strobePips: THREE.Mesh[];
-  lever: THREE.Group;
-  phaseDial: THREE.Group;
   /** meshes the pointer can grab, tagged with userData.control */
   hit: THREE.Object3D[];
 }
@@ -55,11 +52,8 @@ const deg = (d: number) => (d * Math.PI) / 180;
 /** where each deck control sits around the front of the ring (the cover is not one of these) */
 export type DeckControl = Exclude<ControlKind, 'cover'>;
 export const CONTROL_THETA: Record<DeckControl, number> = {
-  phase: deg(-22),
-  direction: deg(-11),
-  play: 0,
-  strobe: deg(11),
-  speed: deg(22),
+  play: deg(-5),
+  strobe: deg(5),
 };
 /** a point just outside the deck edge, in front of a control: where its name hangs (stand space) */
 export const controlAnchor = (k: DeckControl) => onRing(CONTROL_THETA[k], DECK_R + 0.32).setY(DECK_TOP - 0.06);
@@ -228,38 +222,6 @@ export function buildPlayer(kit: Kit, rotor: THREE.Group): PlayerParts {
     stand.add(o);
   };
 
-  // SPEED — a heavy knurled brass knob
-  const speedKnob = new THREE.Group();
-  const knobBody = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.16, 48), mat.brass);
-  knobBody.position.y = 0.08 + 0.004;
-  knobBody.castShadow = true;
-  speedKnob.add(knobBody);
-  for (let i = 0; i < 32; i++) {
-    const a = (i / 32) * Math.PI * 2;
-    const ridge = new THREE.Mesh(geo.box, mat.bronze);
-    ridge.scale.set(0.012, 0.14, 0.02);
-    ridge.position.set(Math.sin(a) * 0.255, 0.084, Math.cos(a) * 0.255);
-    ridge.rotation.y = a;
-    speedKnob.add(ridge);
-  }
-  const pointer = new THREE.Mesh(geo.box, kit.mat.glow);
-  pointer.scale.set(0.018, 0.006, 0.16);
-  pointer.position.set(0, 0.167, 0.1);
-  speedKnob.add(pointer);
-  const speedHolder = new THREE.Group();
-  speedHolder.add(speedKnob);
-  place(speedHolder, CONTROL_THETA.speed);
-  tag(speedHolder, 'speed', [0.36, 0.3]);
-  // a scale of ticks around the knob
-  for (let i = 0; i <= 12; i++) {
-    const a = -Math.PI * 0.8 + (i / 12) * Math.PI * 1.6;
-    const t = new THREE.Mesh(geo.box, mat.bronze);
-    t.scale.set(0.008, 0.004, 0.05);
-    t.position.set(Math.sin(a) * 0.33, 0.004, Math.cos(a) * 0.33);
-    t.rotation.y = a;
-    speedHolder.add(t);
-  }
-
   // PLAY — a stone button that sinks while the turntable runs
   const playHolder = new THREE.Group();
   const playBase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 40), mat.gunmetal);
@@ -327,49 +289,6 @@ export function buildPlayer(kit: Kit, rotor: THREE.Group): PlayerParts {
   place(strobeHolder, CONTROL_THETA.strobe);
   tag(strobeHolder, 'strobe', [0.26, 0.2]);
 
-  // DIRECTION — a lever that leans to the side the platter turns
-  const dirHolder = new THREE.Group();
-  const slot = new THREE.Mesh(geo.box, mat.dark);
-  slot.scale.set(0.36, 0.02, 0.09);
-  slot.position.y = 0.01 + 0.004;
-  dirHolder.add(slot);
-  const lever = new THREE.Group();
-  lever.position.y = 0.024;
-  const stick = new THREE.Mesh(geo.cyl, mat.brass);
-  stick.scale.set(0.035, 0.32, 0.035);
-  stick.position.y = 0.16;
-  lever.add(stick);
-  const knobTop = new THREE.Mesh(geo.sphere, mat.dark);
-  knobTop.scale.setScalar(0.055);
-  knobTop.position.y = 0.33;
-  lever.add(knobTop);
-  dirHolder.add(lever);
-  place(dirHolder, CONTROL_THETA.direction);
-  tag(dirHolder, 'direction', [0.28, 0.45]);
-
-  // PHASE — a notched dial: turning it rehangs the top record one plate along
-  const phaseHolder = new THREE.Group();
-  const phaseDial = new THREE.Group();
-  const dialBody = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.27, 0.07, 48), mat.gunmetal);
-  dialBody.position.y = 0.035 + 0.004;
-  dialBody.castShadow = true;
-  phaseDial.add(dialBody);
-  for (let i = 0; i < FRAMES; i++) {
-    const a = (i / FRAMES) * Math.PI * 2;
-    const notch = new THREE.Mesh(geo.box, i === 0 ? kit.mat.glow : mat.brass);
-    notch.scale.set(0.012, 0.006, i === 0 ? 0.1 : 0.05);
-    notch.position.set(Math.sin(a) * 0.2, 0.077, Math.cos(a) * 0.2);
-    notch.rotation.y = a;
-    phaseDial.add(notch);
-  }
-  phaseHolder.add(phaseDial);
-  const phaseIndex = new THREE.Mesh(geo.box, kit.mat.glow);
-  phaseIndex.scale.set(0.012, 0.004, 0.06);
-  phaseIndex.position.set(0, 0.004, 0.33);
-  phaseHolder.add(phaseIndex);
-  place(phaseHolder, CONTROL_THETA.phase);
-  tag(phaseHolder, 'phase', [0.36, 0.2]);
-
   // ── the glass cover ──
   const cover = new THREE.Group();
   const glass = new THREE.MeshStandardMaterial({
@@ -409,7 +328,7 @@ export function buildPlayer(kit: Kit, rotor: THREE.Group): PlayerParts {
   return {
     stand,
     cover,
-    controls: { speedKnob, playCap, playRing, strobeGem, strobeCollar, strobePips, lever, phaseDial, hit },
+    controls: { playCap, playRing, strobeGem, strobeCollar, strobePips, hit },
     strobeLamp,
     strobeLight,
     coverHintAt,

@@ -44,7 +44,7 @@ export function glbFrames(url: string): FrameFactory {
           mixer.setTime((k / FRAMES) * clip.duration);
         }
       })
-      .catch((err) => console.warn(`[STORY RECORDS] could not load ${url}`, err));
+      .catch((err) => console.warn(`[STIPS] could not load ${url}`, err));
     return root;
   };
 }

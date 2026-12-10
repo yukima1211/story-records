@@ -1,4 +1,5 @@
-import { READINGS, wrapDelta } from '../data/player';
+import { READINGS, ringDelta, wrapDelta } from '../data/player';
+import { RECORD_MAP } from '../data/records';
 import { bottomOf, isCore, normalise, topOf } from '../data/stack';
 import type { GeometryParams, RecordId } from '../data/types';
 import { getEngine } from '../engine/instance';
@@ -9,9 +10,18 @@ import { defaultGeometry, defaultOffsets, store, type CameraPreset } from './sto
 export const strobeDial = (s: { strobe: boolean; reading: (typeof READINGS)[number] }) =>
   s.strobe ? READINGS.indexOf(s.reading) + 1 : 0;
 
+/** the two records always meet on the ring: the top one is hung where it closes the temari's loop */
+function onRing(stack: RecordId[], offsets: Record<RecordId, number>) {
+  const bottom = bottomOf(stack);
+  const top = topOf(stack);
+  if (!bottom || !top) return offsets;
+  return { ...offsets, [bottom]: 0, [top]: ringDelta(RECORD_MAP[bottom].balloon, RECORD_MAP[top].balloon) };
+}
+
 export const actions = {
   start(stack: RecordId[] = []) {
-    store.set(() => ({ started: true, stack: normalise(stack), selected: stack[0] ?? null }));
+    // the cover lifts on its own as the view comes in
+    store.set(() => ({ started: true, lidOpen: true, stack: normalise(stack), selected: stack[0] ?? null }));
     getEngine()?.audio.start();
   },
 
@@ -19,11 +29,6 @@ export const actions = {
     store.set((s) => ({ lidOpen: v ?? !s.lidOpen }));
   },
 
-  togglePanel(side: 'left' | 'right', v?: boolean) {
-    store.set((s) =>
-      side === 'left' ? { panelLeft: v ?? !s.panelLeft } : { panelRight: v ?? !s.panelRight },
-    );
-  },
 
   select(id: RecordId | null) {
     store.set(() => ({ selected: id }));
@@ -45,9 +50,9 @@ export const actions = {
       const bottom = bottomOf(s.stack);
       const top = topOf(s.stack);
       const next = isCore(id) ? [id, top] : [bottom, id];
-      const offsets = isCore(id) ? { ...s.offsets, [id]: 0 } : s.offsets; // the bottom is the reference
+      const stack = normalise(next.filter(Boolean) as RecordId[]);
       // a record can only reach the platter through an open cover
-      return { stack: normalise(next.filter(Boolean) as RecordId[]), selected: id, offsets, lidOpen: true };
+      return { stack, selected: id, offsets: onRing(stack, s.offsets), lidOpen: true };
     });
   },
 
@@ -66,16 +71,14 @@ export const actions = {
   },
 
   setStack(ids: RecordId[]) {
-    store.set(() => ({ stack: normalise(ids), selected: ids[0] ?? store.get().selected }));
+    store.set((s) => {
+      const stack = normalise(ids);
+      return { stack, selected: ids[0] ?? s.selected, offsets: onRing(stack, s.offsets) };
+    });
   },
 
   clearStack() {
     store.set(() => ({ stack: [] }));
-  },
-
-  /** shift how a record is stacked, in whole frames */
-  nudgeOffset(id: RecordId, d: number) {
-    store.set((s) => ({ offsets: { ...s.offsets, [id]: wrapDelta(s.offsets[id] + d) } }));
   },
 
   setOffset(id: RecordId, v: number) {
@@ -90,15 +93,6 @@ export const actions = {
   },
   stop() {
     store.set(() => ({ playing: false }));
-  },
-  setSpeed(v: number) {
-    store.set(() => ({ speed: Math.max(0, Math.min(3, v)) }));
-  },
-  setDirection(direction: 1 | -1) {
-    store.set(() => ({ direction }));
-  },
-  toggleDirection() {
-    store.set((s) => ({ direction: s.direction === 1 ? -1 : 1 }));
   },
   toggleStrobe() {
     store.set((s) => ({ strobe: !s.strobe }));
@@ -157,9 +151,6 @@ export const actions = {
   },
   toggleAutoOrbit() {
     store.set((s) => ({ autoOrbit: !s.autoOrbit }));
-  },
-  toggleHelp(v?: boolean) {
-    store.set((s) => ({ help: v ?? !s.help }));
   },
   clearDiscovery() {
     store.set(() => ({ lastDiscovery: null }));

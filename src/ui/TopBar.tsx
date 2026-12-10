@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { balloonRing } from '../data/combinations';
 import { RECORD_MAP } from '../data/records';
 import { bottomOf, topOf } from '../data/stack';
@@ -49,15 +49,12 @@ export function TopBar() {
         <span className="brand-mark">
           <span />
         </span>
-        <span className="brand-name">STORY RECORDS</span>
+        <span className="brand-name">STIPS</span>
       </div>
       <FrameDots />
       <div className="top-right">
         <button className={`icon ${muted ? '' : 'on'}`} onClick={actions.toggleMute} aria-label="audio">
           {muted ? '♪̸' : '♪'}
-        </button>
-        <button className="icon" onClick={() => actions.toggleHelp()} aria-label="guide">
-          ?
         </button>
       </div>
     </header>

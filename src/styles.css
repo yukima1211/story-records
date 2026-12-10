@@ -1,5 +1,5 @@
 /* ───────────────────────────────────────────────────────────
-   STORY RECORDS — analogue instrument × museum plinth
+   STIPS — analogue instrument × museum plinth
    v3: less text, more air.
    ─────────────────────────────────────────────────────────── */
 :root {
@@ -784,7 +784,8 @@ button {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: radial-gradient(circle, var(--amber) 0 3px, #15110c 4px);
+  background: radial-gradient(circle, #c4372b 0 3.5px, #15110c 4.5px);
+  box-shadow: 0 0 10px rgba(196, 55, 43, 0.35);
 }
 @keyframes spin {
   to {
@@ -799,88 +800,44 @@ button {
   margin: 8px 0 0 0.42em;
   white-space: nowrap;
 }
-.intro-lede {
+.intro-line {
+  margin: -14px 0 6px;
   font-family: var(--jp);
-  font-size: 15px;
-  color: var(--text-2);
-  letter-spacing: 0.3em;
-  margin: 0 0 20px;
+  font-size: 12px;
+  letter-spacing: 0.32em;
+  color: var(--muted);
+  animation: introLine 2.4s ease 0.6s both;
 }
-.intro-go {
+@keyframes introLine {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.intro-go.btn.primary {
   font-family: var(--jp-sans);
   font-size: 12px;
-  padding: 14px 44px;
-  letter-spacing: 0.4em;
+  padding: 13px 46px 13px calc(46px + 0.5em);
+  letter-spacing: 0.5em;
+  background: transparent;
+  color: var(--amber);
+  border: 1px solid color-mix(in srgb, var(--amber) 55%, transparent);
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.6), inset 0 0 18px color-mix(in srgb, var(--amber) 10%, transparent);
+  transition: background 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
+}
+.intro-go.btn.primary:hover {
+  background: color-mix(in srgb, var(--amber) 14%, transparent);
+  color: #f3e3c6;
+  box-shadow: 0 0 30px color-mix(in srgb, var(--amber) 25%, transparent);
 }
 
-/* ─────────── help ─────────── */
-.help {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgba(0, 0, 0, 0.7);
-  display: grid;
-  place-items: center;
-}
-.help-card {
-  width: min(440px, 90vw);
-  padding: 44px 48px;
-  background: var(--brushed), #111214;
-  border: 1px solid var(--line-2);
-}
-.help-card p {
-  font-family: var(--jp);
-  font-size: 13px;
-  line-height: 2;
-  color: var(--text-2);
-  margin: 0 0 8px;
-  letter-spacing: 0.06em;
-}
-.help-card dl {
-  display: grid;
-  grid-template-columns: 80px 1fr;
-  gap: 10px 16px;
-  margin: 28px 0 0;
-}
-.help-card dt {
-  color: var(--amber-hi);
-  font-size: 10px;
-}
-.help-card dd {
-  margin: 0;
-  font-family: var(--jp-sans);
-  font-size: 11px;
-  color: var(--muted);
-}
 
 @media (max-width: 1200px) {
-  .app {
-    grid-template-columns: 170px minmax(0, 1fr) 260px;
-  }
   :root {
     --pad: 22px;
   }
 }
 
-.help-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.help-legend .d {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: -8px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px #4a443b;
-}
-.help-legend .d.a { background: #c9924a; box-shadow: none; }
-.help-legend .d.b { background: #8c9aa6; box-shadow: none; }
-.help-legend .d.ab { background: #d64a3a; box-shadow: none; }
 
 /* the verse: what the two plates at the window say together (shown while stopped) */
 .verse {
@@ -929,9 +886,6 @@ button {
   white-space: nowrap;
 }
 @media (max-width: 1000px) {
-  .app {
-    grid-template-columns: 150px minmax(0, 1fr) 240px;
-  }
   :root {
     --pad: 18px;
   }
@@ -955,74 +909,6 @@ button {
   grid-template-areas:
     'top'
     'stage';
-}
-.drawer {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 240px;
-  z-index: 4;
-  display: flex;
-  transition: transform 0.55s cubic-bezier(0.2, 0.7, 0.1, 1), opacity 0.4s;
-  opacity: 0;
-  pointer-events: none;
-}
-.drawer > .panel {
-  flex: 1;
-  background: linear-gradient(180deg, rgba(14, 15, 17, 0.94), rgba(9, 10, 11, 0.94));
-  backdrop-filter: blur(6px);
-}
-.drawer.left {
-  left: 0;
-  transform: translateX(-100%);
-}
-.drawer.right {
-  right: 0;
-  width: 300px;
-  transform: translateX(100%);
-}
-.drawer.open {
-  transform: none;
-  opacity: 1;
-  pointer-events: auto;
-}
-.edge-tab {
-  position: absolute;
-  top: 50%;
-  z-index: 5;
-  width: 22px;
-  height: 84px;
-  margin-top: -42px;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: left 0.55s cubic-bezier(0.2, 0.7, 0.1, 1), right 0.55s cubic-bezier(0.2, 0.7, 0.1, 1);
-}
-.edge-tab span {
-  width: 2px;
-  height: 44px;
-  border-radius: 2px;
-  background: var(--line-3);
-  transition: background 0.2s, height 0.2s;
-}
-.edge-tab:hover span {
-  background: var(--amber);
-  height: 60px;
-}
-.edge-tab.left {
-  left: 6px;
-}
-.edge-tab.left.open {
-  left: 246px;
-}
-.edge-tab.right {
-  right: 6px;
-}
-.edge-tab.right.open {
-  right: 306px;
 }
 
 /* names under the pedestals */
@@ -1097,15 +983,9 @@ button {
 .caption-line {
   font-size: 12.5px;
 }
-/* keep the 3D labels inside the viewport's own stacking layer, under the drawers */
+/* keep the 3D labels inside the viewport's own stacking layer */
 .viewport {
   isolation: isolate;
-}
-.drawer {
-  z-index: 8;
-}
-.edge-tab {
-  z-index: 9;
 }
 .brand-name {
   white-space: nowrap;
@@ -1147,8 +1027,6 @@ button {
     opacity: 0;
   }
 }
-.deck-chip.k-speed,
-.deck-chip.k-phase,
 .deck-chip.k-strobe {
   cursor: ew-resize;
 }
@@ -1204,10 +1082,6 @@ button {
   stroke: rgba(214, 184, 138, 0.34);
   stroke-width: 1;
 }
-.deck-chip.k-phase .r-track {
-  stroke-width: 1.6;
-  stroke-linecap: butt;
-}
 .dc-ring .r-tick {
   stroke: rgba(232, 227, 216, 0.45);
   stroke-width: 1;
@@ -1221,23 +1095,6 @@ button {
   stroke: rgba(0, 0, 0, 0.6);
   stroke-width: 0.6;
 }
-.dc-val {
-  position: relative;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.9);
-}
-.dc-kanji {
-  font-family: var(--jp);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  transform: translateY(0.5px);
-}
 .dc-ring .r-pip {
   fill: rgba(214, 184, 138, 0.38);
 }
@@ -1248,29 +1105,8 @@ button {
 .deck-chip.lit .r-pip {
   fill: rgba(201, 146, 74, 0.6);
 }
-.dc-sub {
-  font-family: var(--jp-sans);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
-  color: var(--amber-hi);
-  padding-top: 1px;
-}
-.dc-sub:empty {
-  display: none;
-}
-.dc-val.long {
-  font-size: 9px;
-  letter-spacing: -0.04em;
-}
-.dc-val i {
-  font-style: normal;
-  font-size: 8px;
-  margin-right: 1px;
-  color: var(--muted);
-  vertical-align: 1px;
-}
-/* lit: the face warms, the bezel catches the light */
+/* lit: the face warms,
+the bezel catches the light */
 .deck-chip.lit .dc-face {
   color: var(--amber-hi);
   box-shadow:
@@ -1287,13 +1123,6 @@ button {
 .deck-chip.lit .r-mark {
   fill: var(--amber-hi);
 }
-.deck-chip.lit .dc-kanji {
-  font-family: var(--jp);
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: 0;
-  transform: translateY(0.5px);
-}
 .dc-ring .r-pip {
   fill: rgba(214, 184, 138, 0.38);
 }
@@ -1303,24 +1132,6 @@ button {
 }
 .deck-chip.lit .r-pip {
   fill: rgba(201, 146, 74, 0.6);
-}
-.dc-sub {
-  font-family: var(--jp-sans);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-indent: 0.14em;
-  color: var(--amber-hi);
-  padding-top: 1px;
-}
-.dc-sub:empty {
-  display: none;
-}
-.dc-val.long {
-  font-size: 9px;
-  letter-spacing: -0.04em;
-}
-.dc-val i {
-  color: var(--amber);
 }
 .deck-chip:hover .dc-face,
 .deck-chip.hot .dc-face {
@@ -1358,11 +1169,6 @@ button {
 .deck-chip.na {
   cursor: default;
 }
-/* PHASE and SPEED turn: faint chevrons say "drag sideways" */
-.deck-chip.k-phase::before,
-.deck-chip.k-phase::after,
-.deck-chip.k-speed::before,
-.deck-chip.k-speed::after,
 .deck-chip.k-strobe::before,
 .deck-chip.k-strobe::after {
   content: '';
@@ -1376,86 +1182,21 @@ button {
   pointer-events: none;
   transition: opacity 0.2s, transform 0.2s;
 }
-.deck-chip.k-phase::before,
-.deck-chip.k-speed::before,
 .deck-chip.k-strobe::before {
   left: -8px;
   transform: translate(2px, -50%) rotate(45deg);
 }
-.deck-chip.k-phase::after,
-.deck-chip.k-speed::after,
 .deck-chip.k-strobe::after {
   right: -8px;
   transform: translate(-2px, -50%) rotate(-135deg);
 }
-.deck-chip:is(.k-phase, .k-speed, .k-strobe):is(:hover, .hot):not(.na)::before {
+.deck-chip.k-strobe:is(:hover, .hot)::before {
   opacity: 0.7;
   transform: translate(0, -50%) rotate(45deg);
 }
-.deck-chip:is(.k-phase, .k-speed, .k-strobe):is(:hover, .hot):not(.na)::after {
+.deck-chip.k-strobe:is(:hover, .hot)::after {
   opacity: 0.7;
   transform: translate(0, -50%) rotate(-135deg);
-}
-/* the name: a small engraved-looking plate, with a hairline stem down to the face when close */
-.dc-name {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 7px 4px;
-  border-radius: 2px;
-  background: rgba(6, 6, 7, 0.66);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04);
-  white-space: nowrap;
-  font-family: var(--mono);
-  font-size: 8.5px;
-  line-height: 1;
-  letter-spacing: 0.26em;
-  text-indent: 0.26em;
-  color: var(--text);
-  opacity: 0;
-  transform: translate(-50%, 4px);
-  pointer-events: none;
-  transition: opacity 0.22s, transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1);
-}
-.dc-name em {
-  font-style: normal;
-  font-family: var(--jp-sans);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
-  text-indent: 0.12em;
-  color: var(--text-2);
-}
-.deck-chip.lit .dc-name {
-  color: var(--amber-hi);
-}
-.deck-chip.near .dc-name {
-  top: auto;
-  bottom: 100%;
-  transform: translate(-50%, -4px);
-}
-.deck-chip.near .dc-name::after {
-  content: '';
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  width: 1px;
-  height: 7px;
-  background: linear-gradient(rgba(214, 184, 138, 0.45), rgba(214, 184, 138, 0));
-}
-.deck-chip.near .dc-name,
-.deck-chip:hover .dc-name,
-.deck-chip.hot .dc-name {
-  opacity: 1;
-}
-.deck-chip:not(.near):is(:hover, .hot) .dc-name {
-  transform: translate(-50%, 8px);
-}
-.deck-chip.near .dc-name {
-  transform: translate(-50%, -8px);
 }
 .deck-chip:hover,
 .deck-chip.hot {

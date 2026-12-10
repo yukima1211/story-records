@@ -13,15 +13,17 @@ export type CameraPreset = 'window' | 'overview' | 'top' | 'side' | 'whole';
 
 export interface AppState {
   started: boolean;
+  /** the opening move has finished: until then nothing can be touched */
+  ready: boolean;
   /** records on the spindle, bottom-first: at most one core (bottom) and one overlay (top); either may be absent */
   stack: RecordId[];
   /** frame offset each record is stacked with (−17..18) */
   offsets: Record<RecordId, number>;
   playing: boolean;
   /** ×1 = 8 frames per second per record */
-  speed: number;
+  speed: number; // fixed at ×1: the strobe, not the speed, changes the piece
   /** 1 = clockwise (story forward), −1 = counter-clockwise (story backward) */
-  direction: 1 | -1;
+  direction: 1 | -1; // fixed at 1 (forward): only the strobe changes the piece
   /** strobe on = zoetrope animation; off = see the physical rotation */
   strobe: boolean;
   /** how the strobe reads the ring (see READINGS): the STROBE dial's position when it is on */
@@ -36,12 +38,8 @@ export interface AppState {
   autoOrbit: boolean;
   discovered: string[];
   lastDiscovery: string | null;
-  help: boolean;
   /** the glass cover over the turntable */
   lidOpen: boolean;
-  /** side panels (closed by default: the records are the point) */
-  panelLeft: boolean;
-  panelRight: boolean;
 }
 
 type Listener = () => void;
@@ -71,6 +69,7 @@ export const defaultGeometry = () =>
 function initialState(): AppState {
   return {
     started: false,
+    ready: false,
     stack: [],
     offsets: defaultOffsets(),
     playing: true,
@@ -87,10 +86,7 @@ function initialState(): AppState {
     autoOrbit: false,
     discovered: loadDiscovered(),
     lastDiscovery: null,
-    help: false,
     lidOpen: false,
-    panelLeft: false,
-    panelRight: false,
   };
 }
 

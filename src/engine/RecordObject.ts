@@ -36,7 +36,7 @@ function labelTexture(cfg: RecordConfig): THREE.CanvasTexture {
   g.fillText(cfg.tier === 'core' ? 'CORE RECORD' : 'OVERLAY RECORD', cx, cx + 125);
   g.font = '400 20px "IBM Plex Mono", monospace';
   g.fillStyle = '#5d5a55';
-  const txt = ` STORY RECORDS · ${cfg.numeral} · ${cfg.name} · ${FRAMES} FRAMES · `.repeat(2);
+  const txt = ` STIPS · ${cfg.numeral} · ${cfg.name} · ${FRAMES} FRAMES · `.repeat(2);
   for (let i = 0; i < txt.length; i++) {
     const a = (i / txt.length) * TAU - Math.PI / 2;
     g.save();

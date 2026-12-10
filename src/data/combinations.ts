@@ -8,8 +8,8 @@ import type { CombinationRule, RecordId, TimingCase } from './types';
  *
  * Each record holds the red temari for half its loop. The offset
  * delta = offset[top] − offset[bottom] decides how the two halves meet:
- *   ring   — the halves are complementary: the temari is always in exactly
- *            one of the two, passed back and forth forever.
+ *   ring   — the halves are complementary: the moment one leaves the temari
+ *            on the stone, the other finds it. The two never share a frame.
  *   mirror — the halves coincide: both hold it at once, and both lose it at once.
  *   between — some frames it is in both, some frames it is nowhere.
  */
@@ -30,7 +30,7 @@ function pair(a: RecordId, b: RecordId, t: PairText): CombinationRule {
     title: t.title,
     titleEn: t.titleEn,
     reveal: t.reveal,
-    text: 'PHASE を回し、毬が門を抜けて手から手へ渡る位置を探す。',
+    text: '片方が石に置いた毬を、もう片方が別の時間に見つける。',
     timing: {
       a,
       b,
@@ -46,64 +46,64 @@ export const RULES: CombinationRule[] = [
   pair('I', 'IV', {
     title: '門の向こうの膝',
     titleEn: 'THE OTHER KNEE',
-    reveal: '子どもが投げ入れた毬は、門の向こうで膝をつく人の胸に落ちる。',
-    ring: { title: 'ゆりかご', reveal: '子が投げた毬を、向こうの人が抱いて揺らし、また子へ返す。二人は一度も顔を合わせない。', text: '' },
-    mirror: { title: '同じ重さ', reveal: '子が毬をついているとき、向こうの人も同じ毬を抱いている。どちらも、相手が手を合わせているのを見ない。', text: '' },
+    reveal: '子がついた毬には、誰かの胸の温もりが残っている。',
+    ring: { title: 'ゆりかご', reveal: '子が石に置いた毬を、別の時の誰かが見つけて抱く。二人は一度も同じ時にいない。', text: '' },
+    mirror: { title: '同じ重さ', reveal: '二つの時間で、二人が同時に同じ毬を持っている。', text: '' },
   }),
   pair('I', 'V', {
     title: '背に乗る毬',
     titleEn: 'ON ITS BACK',
-    reveal: '子どもの毬は、門を抜けると鶴の背に乗る。',
-    ring: { title: '渡り', reveal: '子が掲げた毬を鶴が背に受けて舞い、鶴が眠りにつく前に子の手へ返す。', text: '' },
-    mirror: { title: '眠る鶴', reveal: '子が門をのぞき込むとき、鶴も首を背にうずめて眠っている。毬はどちらにもない。', text: '' },
+    reveal: '子が置いた毬を、鶴が背に乗せて空へ運ぶ。',
+    ring: { title: '渡り', reveal: '子が石に置いて去ったあと、鶴が来て毬を背に乗せ、また石に戻して眠る。', text: '' },
+    mirror: { title: '眠る鶴', reveal: '子が門をのぞき込むとき、鶴も眠っている。石はどちらの時も空。', text: '' },
   }),
   pair('I', 'VI', {
     title: '五十年の毬つき',
     titleEn: 'FIFTY YEARS OF PLAY',
-    reveal: '門の向こうの若い女は、五十年前に同じ毬で遊んでいた。',
-    ring: { title: '受け継ぐ', reveal: '彼女が真上へ放った毬は、門を抜けて子の手に落ちる。子が返すと、五十年前の彼女の手へ。', text: '' },
+    reveal: '子が遊ぶ毬は、五十年前に若い女が置いていったもの。',
+    ring: { title: '受け継ぐ', reveal: '若い女が石に置いていった毬を、五十年後の子が見つける。', text: '' },
     mirror: { title: '同じ高さ', reveal: '五十年を隔てて、二人が同時に毬を空へ掲げる。', text: '' },
   }),
   pair('II', 'IV', {
     title: '巻いた毬',
     titleEn: 'A WOUND BALL',
-    reveal: '老いた女が巻いた毬を、門の向こうの人が胸に抱く。',
-    ring: { title: '手から胸へ', reveal: '巻き終えた毬を門へ返すと、向こうの人が抱いて揺らし、また彼女の手へ戻す。そのたびに一巻き増える。', text: '' },
-    mirror: { title: '二つの祈り', reveal: '彼女が糸を手繰るとき、向こうの人は手を合わせている。', text: '' },
+    reveal: '老いた女が巻き足した毬を、向こうの人が抱いて祈る。',
+    ring: { title: '手から胸へ', reveal: '老いた女が置いた毬を、向こうの人が抱いてまた置く。戻るたびに一巻き増えている。', text: '' },
+    mirror: { title: '二つの祈り', reveal: '老いた女が空の石へ手を伸ばすとき、向こうの人は手を合わせている。', text: '' },
   }),
   pair('II', 'V', {
-    title: '糸を運ぶ鳥',
-    titleEn: 'THE THREAD-BEARER',
-    reveal: '門から出ている赤い糸は、鶴の背の毬まで続いている。',
-    ring: { title: '渡り糸', reveal: '彼女が巻いた毬を鶴が背に乗せて舞い、また彼女の手へ戻す。糸はそのあいだも、ずっと門を通っている。', text: '' },
-    mirror: { title: '眠りと手繰り', reveal: '鶴が眠るとき、彼女も糸を手繰っている。毬はどこにもない。', text: '' },
+    title: '渡り',
+    titleEn: 'THE CROSSING',
+    reveal: '鶴が置いていった毬を、老いた女が手に取り、また巻く。',
+    ring: { title: '渡り', reveal: '鶴が石に置いた毬を老いた女が巻き、また石へ。鶴と彼女は同じ石を分け合う。', text: '' },
+    mirror: { title: '空の石', reveal: '鶴が眠るとき、彼女も空の石へ手を伸ばしている。毬はどこにもない。', text: '' },
   }),
   pair('II', 'VI', {
-    title: '一本の糸',
-    titleEn: 'ONE THREAD',
-    reveal: '門の両側から出ている赤い糸は、同じ一本だった。',
-    ring: { title: '自分に巻く', reveal: '若い彼女が放り上げた毬を、老いた彼女が巻き、また五十年前へ返す。糸は一本のまま、門の中で五十年を通っている。', text: '' },
-    mirror: { title: '同じ指', reveal: '老いた彼女が糸を手繰るとき、若い彼女も同じ糸を指に巻いている。', text: '' },
+    title: '五十年',
+    titleEn: 'FIFTY YEARS',
+    reveal: '若い自分が置いた毬を、老いた自分が見つける。',
+    ring: { title: '自分に会う', reveal: '若い彼女が石に置いて去ると、老いた彼女がそれを見つける。同じ人で、決して会えない。', text: '' },
+    mirror: { title: '同じ指', reveal: '老いた彼女と若い彼女が、同じ空の石へ同時に手を伸ばす。', text: '' },
   }),
   pair('III', 'IV', {
     title: '一礼の先',
     titleEn: 'TO WHOM HE BOWS',
-    reveal: '男が頭を下げている門の向こうに、ひざまずく人がいる。',
-    ring: { title: '頭を上げると', reveal: '男が頭を下げているあいだ、向こうの人は毬を抱いている。男が顔を上げると、毬は男の手に戻っている。', text: '' },
-    mirror: { title: '合掌', reveal: '男が毬を捧げるとき、向こうの人も毬を抱いている。二人が同時に手を下ろし、同時に祈る。', text: '' },
+    reveal: '男が捧げて置いた毬を、向こうの人が抱く。男の礼の相手は見えない。',
+    ring: { title: '頭を上げると', reveal: '男が頭を下げているあいだ、向こうの人が毬を抱く。男が顔を上げると、毬は石に戻っている。', text: '' },
+    mirror: { title: '合掌', reveal: '男が毬を捧げるとき、向こうの人も毬を抱いている。', text: '' },
   }),
   pair('III', 'V', {
     title: '捧げもの',
     titleEn: 'THE OFFERING',
-    reveal: '男が門へ捧げた毬を、鶴が受け取る。',
-    ring: { title: '奉納', reveal: '男が頭上に捧げた毬を鶴が背に受けて空へ鳴き、鶴が眠るあいだに男へ返す。男はそのあいだ、頭を下げている。', text: '' },
+    reveal: '男が置いた毬を鶴が受け、鶴が眠るあいだに男へ戻る。',
+    ring: { title: '奉納', reveal: '男が石に置いた毬を、鶴が背に乗せて空へ鳴く。男はそのあいだ、頭を下げている。', text: '' },
     mirror: { title: '同時に眠る', reveal: '男が深く頭を下げているとき、鶴も首を背にうずめて眠っている。', text: '' },
   }),
   pair('III', 'VI', {
     title: '見送り',
     titleEn: 'SEEING OFF',
-    reveal: '男が頭を下げる門の向こうには、若い日の誰かが立っている。',
-    ring: { title: '五十年の礼', reveal: '若い女が放り上げた毬は男の手に落ち、男が捧げて返すと、また彼女へ。男の一礼は、五十年前の彼女に向いていた。', text: '' },
+    reveal: '男の一礼は、五十年前に毬を置いていった若い女へ向いていた。',
+    ring: { title: '五十年の礼', reveal: '若い女が置いていった毬を男が拾って捧げ、また石に置く。', text: '' },
     mirror: { title: '同じ空へ', reveal: '男が毬を捧げるとき、若い女も毬を空へ放っている。', text: '' },
   }),
 ];

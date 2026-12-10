@@ -11,16 +11,16 @@ const geo = (over: Partial<GeometryParams> = {}): GeometryParams => ({
 });
 
 /**
- * 「門」
- * Every plate of every record shows the same gate. Its opening is dark.
- * One red temari passes through it: each record holds it for half its loop
- * and is without it for the other half. Alone, the temari comes out of the
- * dark and goes back into it. Stacked, the two sides of the gate face each
- * other — the bottom record on the left, the top record mirrored on the right —
- * and at the right offset whatever one throws in, the other catches.
+ * 「門」 — a causality that never meets.
+ * Every plate shows the same gate and the slim stone in front of it. The two
+ * people on either side live in different times and never touch. The only
+ * thing that crosses is one red temari: one sets it down on the stone and
+ * leaves it; the other, in another time, finds it there. Under the strobe the
+ * two appear together at the same gate; shift the strobe by one plate and each
+ * is alone — they were never there at once.
  *
- * Every gesture is a palindrome: run the platter backwards and a throw is a
- * catch, a bow is a bow. No frame is the first one.
+ * Every gesture is a palindrome: run the platter backwards and setting down is
+ * picking up. No frame is the first one.
  */
 export const RECORDS: RecordConfig[] = [
   {
@@ -38,8 +38,8 @@ export const RECORDS: RecordConfig[] = [
     story: {
       who: '子ども',
       title: '毬つき',
-      logline: '門から出てきた毬を受け、一度ついて、高く掲げ、また門へ投げ入れる。',
-      withBall: '受ける — 石の上で一度つく — 頭の上に掲げて見上げる — 門へ返す',
+      logline: '石の上に毬を見つけ、一度ついて、高く掲げ、また石に置いていく。',
+      withBall: '拾う — 一度つく — 頭の上に掲げて見上げる — 石に置く',
       withoutBall: '空っぽのてのひらを見る — しゃがんで、門の暗がりをのぞき込む',
     },
   },
@@ -57,10 +57,10 @@ export const RECORDS: RecordConfig[] = [
     balloon: 9,
     story: {
       who: '老いた女',
-      title: '糸の端',
-      logline: '門の暗がりから赤い糸が一本出ている。彼女はそれを毬に巻き、毬がないあいだは糸を手繰る。',
-      withBall: '受ける — 門から来る糸を毬に巻く — 顔を寄せて巻き目を見る — 門へ返す',
-      withoutBall: '糸の端を持ち、両手で交互に手繰る — 門を見上げる',
+      title: '巻き足す',
+      logline: '石の上の毬を見つけると、両手で包んで巻き足す。毬がないあいだは、空の石へ手を伸ばしては止める。',
+      withBall: '拾う — 両手で巻くように回す — 顔を寄せて巻き目を見る — 石に置く',
+      withoutBall: '手を膝に — 空の石へ手を伸ばす — 届かずに止まる',
     },
   },
   {
@@ -78,8 +78,8 @@ export const RECORDS: RecordConfig[] = [
     story: {
       who: '男',
       title: '捧げる',
-      logline: '毬を両手で受け、頭の上へ捧げ、門へ返す。毬のないあいだは、門に向かって深く頭を下げている。',
-      withBall: '両手で受ける — 胸に抱く — 頭上へ捧げる — 門へ返す',
+      logline: '石の上の毬を両手で拾い、頭の上へ捧げ、また石に置く。毬のないあいだは、門に向かって深く頭を下げている。',
+      withBall: '両手で拾う — 胸に抱く — 頭上へ捧げる — 石に置く',
       withoutBall: '手を下ろす — ゆっくりと、深く一礼する',
     },
   },
@@ -98,8 +98,8 @@ export const RECORDS: RecordConfig[] = [
     story: {
       who: 'ひざまずく女',
       title: '抱く',
-      logline: '門の向こうで膝をつき、出てきた毬を胸に抱いて揺らす。毬がないときは、手を合わせて待っている。',
-      withBall: '伸び上がって受ける — 胸に抱いて揺らす — 額を寄せる — 門へ返す',
+      logline: '門の向こうで膝をつき、石の上に見つけた毬を胸に抱いて揺らす。毬がないときは、手を合わせて待っている。',
+      withBall: '伸び上がって拾う — 胸に抱いて揺らす — 額を寄せる — 石に置く',
       withoutBall: '手を膝に — 片手を門へ上げる — 手を合わせ、頭を垂れる',
     },
   },
@@ -118,8 +118,8 @@ export const RECORDS: RecordConfig[] = [
     story: {
       who: '鶴',
       title: '背に乗せる',
-      logline: '毬を背に受けて翼を広げ、首を空へ伸ばして舞う。毬がないときは片脚で立ち、首を背にうずめて眠る。',
-      withBall: '翼を上げて背に受ける — 舞う — 空へ鳴く — 門へ返す',
+      logline: '石の上の毬を背に乗せて翼を広げ、首を空へ伸ばして舞う。毬がないときは片脚で立ち、首を背にうずめて眠る。',
+      withBall: '翼を上げて背に乗せる — 舞う — 空へ鳴く — 石に置く',
       withoutBall: '翼をたたむ — 片脚を上げる — 首を背にうずめて眠る',
     },
   },
@@ -137,10 +137,10 @@ export const RECORDS: RecordConfig[] = [
     balloon: 27,
     story: {
       who: '若い女',
-      title: '糸のもう一方の端',
-      logline: '五十年前の、同じ門の前。彼女からも赤い糸が門の中へ伸びている。毬を受けると、まっすぐ空へ放り上げる。',
-      withBall: '受ける — 真上へ放る — 毬が宙に止まる — 門へ返す',
-      withoutBall: '糸を指に巻く — 糸の端を門へ差し出す',
+      title: '置いていく',
+      logline: '五十年前の、同じ門の前。石の上の毬を見つけると、まっすぐ空へ放り上げ、また石に置いて去る。',
+      withBall: '拾う — 真上へ放る — 毬が宙に止まる — 石に置く',
+      withoutBall: '空の石へ手を伸ばす — 届く前に手を引く',
     },
   },
 ];

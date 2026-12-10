@@ -12,11 +12,14 @@ import { mesh, type Figure } from '../primitives';
 //  mirrored, so they stand to the right. Stacked, the two worlds face each
 //  other across one gate.
 //
-//  A red temari passes through it. Each record holds it for half its loop:
-//    j = 0 … FLY−1         it comes out of the gate, into the hands
+//  The two sides never touch. In front of the gate stands a slim stone, and
+//  the red temari is the only thing that crosses: one person sets it down on
+//  the stone and leaves it; in another time, someone else finds it there.
+//  Each record holds it for half its loop:
+//    j = 0 … FLY−1         it is found on the stone and lifted into the hands
 //    j = FLY … HOLD−FLY−1   it is held (each person has their own way)
-//    j = HOLD−FLY … HOLD−1  it is thrown back into the gate
-//    j = HOLD … FRAMES−1    nothing — each person waits in their own way
+//    j = HOLD−FLY … HOLD−1  it is set back down on the stone, and let go
+//    j = HOLD … FRAMES−1    the stone is empty — each person waits in their own way
 //
 //  Every pose is a palindrome inside each half (see fold): played backwards,
 //  a throw is a catch, a bow rises and falls the same way, the ball flies a
@@ -42,10 +45,16 @@ export const GATE_H = 0.43;
 const NUKI_Y = GROUND + 0.35;
 /** where the temari passes through the gate */
 export const GATE_POINT = new THREE.Vector3(0, GROUND + 0.17, 0.045);
+/** the stone in front of the gate: the one place both sides share */
+const STONE_H = 0.125;
+const STONE_Z = 0.112;
+/** where the temari rests on the stone (both sides set it down and find it here) */
+export const REST_POINT = new THREE.Vector3(0, GROUND + STONE_H + 0.006 + 0.021, STONE_Z);
 /** where everyone stands (left of the gate; the top records are mirrored) */
 export const STAND_X = -0.155;
 
 let voidMat: THREE.MeshStandardMaterial | null = null;
+let stoneMat: THREE.MeshStandardMaterial | null = null;
 
 export function buildStage(kit: Kit): THREE.Group {
   const { geo, mat } = kit;
@@ -62,6 +71,11 @@ export function buildStage(kit: Kit): THREE.Group {
   g.add(mesh(geo.box, mat.bronze, 0.18, 0.012, 0.016, 0, NUKI_Y, 0.045));
   // the opening: a dark veil set back behind the posts
   g.add(mesh(geo.box, voidMat, 2 * GATE_X - 0.016, NUKI_Y - GROUND - 0.01, 0.004, 0, (NUKI_Y + GROUND) / 2 + 0.005, 0.028));
+  // the stone before the gate: a slim plinth with a shallow dish on top, where the temari is left
+  stoneMat ??= new THREE.MeshStandardMaterial({ color: '#8e877c', metalness: 0.05, roughness: 0.8 });
+  g.add(mesh(geo.box, stoneMat, 0.034, 0.012, 0.034, 0, GROUND + 0.006, STONE_Z));
+  g.add(mesh(geo.box, stoneMat, 0.024, STONE_H - 0.012, 0.024, 0, GROUND + STONE_H / 2 + 0.006, STONE_Z));
+  g.add(mesh(geo.cyl, mat.brass, 0.032, 0.006, 0.032, 0, GROUND + STONE_H + 0.003, STONE_Z));
   return g;
 }
 
@@ -82,11 +96,11 @@ export function fold(j: number): number {
 }
 
 export type BallPhase = { kind: 'none' } | { kind: 'held' } | { kind: 'fly'; s: number };
-/** where the temari is at j: s = 0 at the hands … 1 at the gate */
+/** where the temari is at j: s = 0 in the hands … 1 resting on the stone (first and last frame of the half) */
 export function ballPhase(j: number): BallPhase {
   if (j >= HOLD) return { kind: 'none' };
-  if (j < FLY) return { kind: 'fly', s: (FLY - j) / (FLY + 1) };
-  if (j >= HOLD - FLY) return { kind: 'fly', s: (j - (HOLD - FLY) + 1) / (FLY + 1) };
+  if (j < FLY) return { kind: 'fly', s: 1 - j / FLY };
+  if (j >= HOLD - FLY) return { kind: 'fly', s: (j - (HOLD - FLY) + 1) / FLY };
   return { kind: 'held' };
 }
 
@@ -186,7 +200,7 @@ const BALL_R = 0.021;
 export function temari(kit: Kit, p: THREE.Vector3, scale = 1, spin = 0): THREE.Group {
   const g = new THREE.Group();
   g.position.copy(p);
-  g.userData.balloon = true; // the engine threads the red line through these
+  g.userData.balloon = true;
   const inner = new THREE.Group();
   inner.rotation.set(0.45, spin, 0.25);
   inner.add(mesh(kit.geo.sphere, kit.mat.red, BALL_R, BALL_R, BALL_R));
@@ -202,22 +216,16 @@ export function temari(kit: Kit, p: THREE.Vector3, scale = 1, spin = 0): THREE.G
   return g;
 }
 
-/** the arc between the hands (R) and the gate: a parabola, the same forwards and backwards */
+/** the way between the hands (R) and the stone: carried, not thrown — a low arc, the same both ways */
 export function flight(R: THREE.Vector3, s: number): { p: THREE.Vector3; scale: number } {
-  const G = GATE_POINT;
-  const C = new THREE.Vector3((R.x + G.x) / 2, Math.max(R.y, G.y) + 0.15, 0.1);
+  const S = REST_POINT;
+  const C = new THREE.Vector3((R.x + S.x) / 2, Math.max(R.y, S.y) + 0.035, (R.z + S.z) / 2 + 0.01);
   const u = 1 - s;
   const p = new THREE.Vector3()
     .addScaledVector(R, u * u)
     .addScaledVector(C, 2 * u * s)
-    .addScaledVector(G, s * s);
-  // it shrinks as it goes into the dark of the gate
-  return { p, scale: 1 - 0.5 * s * s * s };
-}
-
-/** the red thread that runs from a point into the gate */
-export function threadToGate(kit: Kit, from: THREE.Vector3): THREE.Mesh {
-  return strand(kit, kit.mat.red, from, GATE_POINT.clone().add(new THREE.Vector3(-0.012, 0.02, -0.01)), 0.0018);
+    .addScaledVector(S, s * s);
+  return { p, scale: 1 };
 }
 
 // ─── a person, built from a pose table ───
@@ -232,8 +240,6 @@ export interface PersonSpec {
   props?: (g: THREE.Group, kit: Kit) => void;
   /** where the temari is while held (folded j in FLY..8); default: between the hands */
   held?: (fj: number, g: THREE.Group, f: Figure) => THREE.Vector3;
-  /** a red thread from this person into the gate: from the temari while it is here, from the right hand when not */
-  thread?: boolean;
   /** anything else that changes over time */
   extra?: (j: number, fj: number, g: THREE.Group, f: Figure, args: FrameArgs) => void;
 }
@@ -271,10 +277,6 @@ export function person(spec: PersonSpec): FrameFactory {
       const { p, scale } = flight(R, ph.s);
       ballP = p;
       g.add(temari(kit, p, scale, j * 0.55));
-    }
-    if (spec.thread) {
-      const from = ballP ?? handPos(g, fig.handR);
-      g.add(threadToGate(kit, from));
     }
     spec.extra?.(j, fj, g, fig, args);
     return g;

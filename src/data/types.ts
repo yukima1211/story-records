@@ -1,5 +1,5 @@
 // ───────────────────────────────────────────────────────────
-//  STORY RECORDS — shared data types (v2: one turntable, stacked records)
+//  STIPS — shared data types (v2: one turntable, stacked records)
 // ───────────────────────────────────────────────────────────
 
 /** Records are keyed by roman numeral. Add new ids here to extend the set. */

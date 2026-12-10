@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CSS2DObject, CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
-import { BASE_FPS, FRAMES, MAX_LAYERS, READINGS, SLOT_ANGLE, band, readingSlot, wrapFrame } from '../data/player';
+import { BASE_FPS, DECK_TOP, FRAMES, MAX_LAYERS, READINGS, SLOT_ANGLE, band, readingSlot, wrapFrame } from '../data/player';
 import { resolve } from '../data/combinations';
 import { RECORDS, RECORD_MAP } from '../data/records';
 import type { RecordId } from '../data/types';
@@ -18,6 +18,7 @@ import { AudioEngine } from './AudioEngine';
 import { getKit } from './kit';
 import {
   COVER_LIFT,
+  DECK_R,
   FLOAT,
   SHELF_SCALE,
   SHELF_TILT,
@@ -49,13 +50,12 @@ const CAMS: Record<CameraPreset, [THREE.Vector3, THREE.Vector3]> = {
  * to 1 (eye level at the window, a hand's breadth from the front plate); the point
  * the view turns around slides from the room's centre to the window along the way.
  */
-const ZOOM_FAR_TARGET = V(0, 2.5, 0);
-const ZOOM_FAR_DIST = CAMS.whole[0].distanceTo(CAMS.whole[1]);
+const WHOLE_DIST = CAMS.whole[0].distanceTo(CAMS.whole[1]);
 const ZOOM_NEAR_TARGET = V(0, 0.74 + FLOAT, 2.85);
 const ZOOM_NEAR_DIST = 0.95;
 /** the angle a full zoom in arrives at (straight on, eye level) and a full zoom out returns to */
 const NEAR_POLAR = Math.atan2(ZOOM_NEAR_DIST, 0.06);
-const FAR_POLAR = Math.acos((CAMS.whole[0].y - CAMS.whole[1].y) / ZOOM_FAR_DIST);
+const FAR_POLAR = Math.acos((CAMS.whole[0].y - CAMS.whole[1].y) / WHOLE_DIST);
 const MAX_POLAR = Math.PI * 0.495;
 /** where the intro starts: far away in the dark */
 const INTRO_CAM = V(0, 7.5, 30);
@@ -67,6 +67,8 @@ interface Tween {
   toTarget: THREE.Vector3;
   t: number;
   dur: number;
+  /** heading for the widest view (re-aimed if the window changes shape on the way) */
+  whole?: boolean;
 }
 
 interface Drag {
@@ -75,25 +77,8 @@ interface Drag {
   y: number;
   moved: number;
   acc: number;
-  speed0: number;
 }
 
-/** what each deck control is called, in the order they sit (left to right from the front) */
-const CHIP_NAMES: Record<DeckControl, [string, string]> = {
-  phase: ['PHASE', 'ずらす'],
-  direction: ['DIRECTION', '向き'],
-  play: ['PLAY', '再生'],
-  strobe: ['STROBE', 'ストロボ'],
-  speed: ['SPEED', '速さ'],
-};
-/** what the STROBE tag says for each detent: [mark on the face, what it shows] */
-const READING_FACE: Record<'off' | (typeof READINGS)[number], [string, string]> = {
-  off: ['', '消灯'],
-  gate: ['門', '入れ替わる'],
-  side: ['並', '隣り合う'],
-  double: ['重', '二重写し'],
-  scroll: ['巻', '絵巻'],
-};
 const svg = (body: string) => `<svg class="dc-ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">${body}</svg>`;
 const ICON = {
   // optically centred: a triangle's weight sits left of its box
@@ -112,31 +97,14 @@ const ICON = {
           })
           .join(''),
     ),
-  // a turning arrow: clockwise seen from above = forward
-  turn: (fwd: boolean) =>
-    svg(
-      `<g transform="${fwd ? '' : 'translate(16 0) scale(-1 1)'}"><path d="M12.5 8.4A4.6 4.6 0 1 1 10.6 4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M8.9 2.7l3.3.9-1.4 3.1z" fill="currentColor" stroke="currentColor" stroke-width=".5" stroke-linejoin="round"/></g>`,
-    ),
 };
 
-/** the bezel drawn around a tag's face: 36 notches for PHASE (one per plate), the knob's sweep for SPEED */
+/** the bezel drawn around the STROBE tag's face: one pip per detent of the dial */
 const RING_R = 15;
 const ringAt = (a: number, r = RING_R) => `${(17 + r * Math.sin(a)).toFixed(2)} ${(17 - r * Math.cos(a)).toFixed(2)}`;
-const arc = (a0: number, a1: number, r = RING_R) =>
-  `M${ringAt(a0, r)}A${r} ${r} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${ringAt(a1, r)}`;
-const dot = (a: number) => {
-  const [x, y] = ringAt(a).split(' ');
-  return `<circle class="r-mark" cx="${x}" cy="${y}" r="1.7"/>`;
-};
 const ring = (body: string) => `<svg class="dc-ring" viewBox="0 0 34 34" width="34" height="34" aria-hidden="true">${body}</svg>`;
-const SWEEP = Math.PI * 0.8; // the speed knob turns ±144°
 const RING = {
-  phase: (off: number | null) => {
-    const notch = (2 * Math.PI * RING_R) / FRAMES;
-    let b = `<circle class="r-track" cx="17" cy="17" r="${RING_R}" stroke-dasharray="0.6 ${(notch - 0.6).toFixed(3)}" transform="rotate(-90.3 17 17)"/>`;
-    if (off !== null) b += dot((off / FRAMES) * 2 * Math.PI);
-    return ring(b);
-  },
+
   /** the strobe dial's detents: off (a hollow pip), then one per reading */
   strobe: (detent: number) => {
     let b = '';
@@ -146,16 +114,7 @@ const RING = {
     }
     return ring(b);
   },
-  speed: (v: number) => {
-    const t = Math.max(0, Math.min(1, v / 3));
-    const a1 = -SWEEP + t * 2 * SWEEP;
-    let b = `<path class="r-track" d="${arc(-SWEEP, SWEEP)}"/>`;
-    // ×1 is marked: the one speed the plates were drawn for
-    b += `<path class="r-tick" d="M${ringAt(-SWEEP + (2 * SWEEP) / 3, RING_R - 2.2)}L${ringAt(-SWEEP + (2 * SWEEP) / 3, RING_R + 1.6)}"/>`;
-    if (t > 0.004) b += `<path class="r-fill" d="${arc(-SWEEP, a1)}"/>`;
-    b += dot(a1);
-    return ring(b);
-  },
+
 };
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -167,7 +126,8 @@ const lerpAngle = (a: number, b: number, t: number) => {
 /**
  * One record player. One spindle, one rotor, at most two stacked records.
  * All six records rest on pedestals around it; choosing one flies it onto
- * the platter. Speed, direction, strobe and phase are controls on the deck.
+ * the platter. PLAY and the STROBE dial are the only controls; speed, direction and how
+ * the records are stacked (always on the ring) are fixed.
  */
 export class Engine {
   readonly scene = new THREE.Scene();
@@ -188,15 +148,9 @@ export class Engine {
   private shelfLabels = new Map<RecordId, HTMLDivElement>();
   private hint!: { obj: CSS2DObject; el: HTMLDivElement };
   /** a readable name tag in front of each deck control: icon/value always, name when near or pointed at */
-  private chips = new Map<DeckControl, { obj: CSS2DObject; el: HTMLDivElement; face: HTMLSpanElement; sub?: HTMLSpanElement }>();
+  private chips = new Map<DeckControl, { obj: CSS2DObject; el: HTMLDivElement; face: HTMLSpanElement }>();
   private chipNear = false;
   private chipHover: ControlKind | null = null;
-  /** the red thread: the balloon's path through the stacked records, strung around the rotor */
-  private thread = new THREE.Group();
-  private threadSegs: THREE.Mesh[] = [];
-  private threadMat = new THREE.MeshBasicMaterial({ color: '#d64a3a', transparent: true, opacity: 0, toneMapped: false, depthWrite: false });
-  private threadDirty = true;
-  private threadClosed = false;
   private layerLabels: { obj: CSS2DObject; el: HTMLDivElement }[] = [];
   private flashGlow = 0;
   private cover = 0; // 0 closed .. 1 open (eased in tick)
@@ -216,6 +170,9 @@ export class Engine {
   private elapsed = 0;
   /** zoom: 0 the whole room … 1 at the window (u eases towards uGoal, which the wheel sets) */
   private u = 0;
+  /** the widest view, fitted to the screen: both racks of records and the player fill it */
+  private farTarget = V(0, 2.5, 0);
+  private farDist = WHOLE_DIST;
   private uGoal = 0;
 
   /** rotor position in flash units */
@@ -257,6 +214,7 @@ export class Engine {
     const s0 = store.get();
     const [p0, t0] = CAMS.whole;
     this.camera.position.copy(s0.started ? p0 : INTRO_CAM);
+    if (s0.started && !s0.ready) store.set(() => ({ ready: true }));
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.copy(t0);
     this.controls.enableDamping = true;
@@ -294,7 +252,6 @@ export class Engine {
       this.parts.stand.add(rec.root);
     }
     this.buildLabels();
-    this.buildThread(kit.geo.box);
 
     const el = this.renderer.domElement;
     el.addEventListener('pointermove', this.onPointerMove);
@@ -336,40 +293,32 @@ export class Engine {
       const el = document.createElement('div');
       el.className = 'shelf-label';
       el.innerHTML = `<span class="sl-num">${cfg.numeral}</span>`;
-      el.addEventListener('click', () => actions.load(cfg.id));
+      el.addEventListener('click', () => {
+        if (store.get().ready) actions.load(cfg.id);
+      });
       const obj = new CSS2DObject(el);
       obj.position.copy(shelfAnchor(cfg.id)).add(V(0, -0.5, 1.25));
       this.parts.stand.add(obj);
       this.shelfLabels.set(cfg.id, el);
     }
-    // the deck controls' name tags: click to press, drag sideways to turn (speed, phase)
+    // the deck controls' tags: click to press, drag sideways to turn the strobe dial
     for (const k of Object.keys(CONTROL_THETA) as DeckControl[]) {
       const el = document.createElement('div');
       el.className = `deck-chip k-${k}`;
       const face = document.createElement('span');
       face.className = 'dc-face';
-      const name = document.createElement('span');
-      name.className = 'dc-name';
-      name.innerHTML = `${CHIP_NAMES[k][0]}<em>${CHIP_NAMES[k][1]}</em>`;
-      // the strobe also says how it is reading the ring
-      let sub: HTMLSpanElement | undefined;
-      if (k === 'strobe') {
-        sub = document.createElement('span');
-        sub.className = 'dc-sub';
-        name.append(sub);
-      }
-      el.append(face, name);
+      el.append(face);
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        if (!store.get().started) return;
+        if (!store.get().ready) return;
         this.controls.enabled = false;
-        this.drag = { kind: k, x: e.clientX, y: e.clientY, moved: 0, acc: 0, speed0: store.get().speed };
+        this.drag = { kind: k, x: e.clientX, y: e.clientY, moved: 0, acc: 0 };
       });
       const obj = new CSS2DObject(el);
       obj.position.copy(controlAnchor(k));
       this.parts.stand.add(obj);
-      this.chips.set(k, { obj, el, face, sub });
+      this.chips.set(k, { obj, el, face });
     }
     const hintEl = document.createElement('div');
     hintEl.className = 'scene-hint';
@@ -392,8 +341,7 @@ export class Engine {
       const b = band(g);
       el.dataset.id = id;
       el.className = `rec-label ${cfg.tier} ${s.selected === id ? 'active' : ''} ${s.hovered === id ? 'hover' : ''}`;
-      const off = s.offsets[id];
-      el.innerHTML = `<span class="rl-num">${cfg.numeral}</span>${L > 0 && off !== 0 ? `<span class="rl-off">${off > 0 ? '+' : ''}${off}</span>` : ''}`;
+      el.innerHTML = `<span class="rl-num">${cfg.numeral}</span>`;
       const y = L === 0 ? b.bottom + 0.1 : b.top + 0.2 + 0.17 * (L - 1);
       obj.position.set(-(g.radius + 0.55), y, 0.9);
     });
@@ -403,49 +351,31 @@ export class Engine {
       el.className = `shelf-label ${on ? 'away' : ''} ${blocked ? 'blocked' : ''} ${s.hovered === id ? 'hover' : ''}`;
     }
     // the deck tags show the state as well as the name
-    const top = topOf(s.stack);
-    const isRing = resolve(s.stack, s.offsets).variant?.key === 'ring';
-    const off = top ? s.offsets[top] : 0;
-    const spd = String(Number(s.speed.toFixed(2)));
     const faces: Record<DeckControl, [string, boolean, boolean]> = {
       // [face html, lit, available]
-      phase: [
-        RING.phase(top ? off : null) + `<span class="dc-val">${top ? `${off > 0 ? '+' : off < 0 ? '−' : ''}${Math.abs(off)}` : '—'}</span>`,
-        isRing,
-        !!top,
-      ],
-      direction: [ICON.turn(s.direction === 1), false, true],
       play: [s.playing ? ICON.pause : ICON.play, s.playing, true],
+      // no words: the lamp, and a lit pip for where the dial stands
       strobe: [
-        RING.strobe(strobeDial(s)) +
-          (s.strobe ? `<span class="dc-val dc-kanji">${READING_FACE[s.reading][0]}</span>` : ICON.strobe(false)),
+        RING.strobe(strobeDial(s)) + ICON.strobe(s.strobe),
         s.strobe,
-        true,
-      ],
-      speed: [
-        RING.speed(s.speed) + `<span class="dc-val${spd.length > 3 ? ' long' : ''}"><i>×</i>${spd}</span>`,
-        s.speed !== 1,
         true,
       ],
     };
     for (const [k, c] of this.chips) {
       const [html, lit, ok] = faces[k];
       if (c.face.innerHTML !== html) c.face.innerHTML = html;
-      if (c.sub) {
-        const t = READING_FACE[s.strobe ? s.reading : 'off'][1];
-        if (c.sub.textContent !== t) c.sub.textContent = t;
-      }
       c.el.classList.toggle('lit', lit);
       c.el.classList.toggle('na', !ok);
     }
     // one hint at a time, only while it is needed
     let text = '';
     let at = this.parts.coverHintAt;
-    if (s.started && !s.lidOpen) text = '蓋に触れる';
-    else if (s.started && s.stack.length === 0) {
+    if (!s.ready) text = '';
+    else if (!s.lidOpen) text = '蓋に触れる';
+    else if (s.stack.length === 0) {
       text = '下に置くレコードを選ぶ';
       at = shelfAnchor('I').add(V(0, 1.15, 0));
-    } else if (s.started && s.stack.length === 1) {
+    } else if (s.stack.length === 1) {
       text = 'stack';
       at = shelfAnchor(bottomOf(s.stack) ? 'IV' : 'I').add(V(0, 1.15, 0));
     }
@@ -455,67 +385,11 @@ export class Engine {
     this.hint.obj.position.copy(at);
   }
 
-  // ───────────────────────── red thread ─────────────────────────
-  private buildThread(box: THREE.BufferGeometry) {
-    this.rotor.add(this.thread);
-    for (let i = 0; i < FRAMES * 3; i++) {
-      const m = new THREE.Mesh(box, this.threadMat);
-      m.visible = false;
-      m.renderOrder = 2;
-      this.thread.add(m);
-      this.threadSegs.push(m);
-    }
-  }
-
-  /**
-   * Connect the balloon from one instant to the next. A record that keeps it is
-   * joined to itself; a record that loses it at the very instant the other one
-   * gains it is joined to the other (the handover). Nothing else is joined, so
-   * the thread only closes into a full circle when the two halves fit exactly.
-   */
-  private updateThread(s: AppState) {
-    this.parts.stand.updateMatrixWorld(true);
-    const recs = s.stack.map((id) => this.records.get(id)!).filter(Boolean);
-    const pts = recs.map((rec) =>
-      Array.from({ length: FRAMES }, (_, f) => {
-        const w = rec.balloonWorld(wrapFrame(f + s.offsets[rec.id]));
-        return w ? this.rotor.worldToLocal(w) : null;
-      }),
-    );
-    const segs: [THREE.Vector3, THREE.Vector3][] = [];
-    for (let f = 0; f < FRAMES; f++) {
-      const g = (f + 1) % FRAMES;
-      pts.forEach((P, i) => {
-        if (P[f] && P[g]) segs.push([P[f]!, P[g]!]);
-        pts.forEach((Q, j) => {
-          if (i !== j && P[f] && !P[g] && Q[g] && !Q[f]) segs.push([P[f]!, Q[g]!]);
-        });
-      });
-    }
-    const up = V(0, 1, 0);
-    const d = new THREE.Vector3();
-    this.threadSegs.forEach((m, i) => {
-      const seg = segs[i];
-      m.visible = !!seg;
-      if (!seg) return;
-      const [a, b] = seg;
-      d.subVectors(b, a);
-      const len = d.length();
-      m.position.copy(a).addScaledVector(d, 0.5);
-      m.quaternion.setFromUnitVectors(up, d.normalize());
-      m.scale.set(0.008, len, 0.008);
-    });
-    this.threadClosed = recs.length === 2 && segs.length === FRAMES;
-  }
-
   // ───────────────────────── state sync ─────────────────────────
   private onState(s: AppState, initial = false) {
     const p = this.prev;
     if (initial || s.geometry !== p.geometry) {
       for (const [id, rec] of this.records) if (initial || s.geometry[id] !== p.geometry[id]) rec.build(s.geometry[id]);
-    }
-    if (initial || s.stack !== p.stack || s.offsets !== p.offsets || s.started !== p.started || s.geometry !== p.geometry) {
-      this.threadDirty = true;
     }
     if (initial || s.stack !== p.stack || s.offsets !== p.offsets || s.started !== p.started) {
       const frameNow = this.pos / this.layers;
@@ -536,6 +410,8 @@ export class Engine {
     }
     if (initial || s.master !== p.master || s.muted !== p.muted) this.audio.setMaster(s.master, s.muted);
     if (s.started && !p.started) this.cameraPreset('whole', 3.2);
+    // nothing can be grabbed or turned until the view has come all the way in
+    if (initial || s.ready !== p.ready) this.controls.enabled = s.ready;
     if (s.lidOpen !== p.lidOpen && !initial) this.audio.thud(s.lidOpen ? 0.9 : 0.7);
     if (s.stack !== p.stack || s.offsets !== p.offsets) {
       // a soft cadence when the two halves meet
@@ -570,9 +446,77 @@ export class Engine {
     this.setFrame(Math.floor(this.pos / this.layers) + d);
   }
 
+  /** the corners of what the widest view must hold: the two racks of pedestals and the player */
+  private static FIT_POINTS: THREE.Vector3[] = (() => {
+    const pts: THREE.Vector3[] = [];
+    // the outer rims of the pedestal discs (left and right), top and bottom of each rack
+    for (const x of [-7.3, 7.3]) for (const y of [0.8, 4.9]) pts.push(V(x, y, -0.55));
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      for (const y of [FLOAT + 0.06, DECK_TOP + FLOAT]) pts.push(V(Math.sin(a) * DECK_R, y, Math.cos(a) * DECK_R));
+    }
+    return pts;
+  })();
+
+  /**
+   * Fit the widest view to the screen: come as close as the screen's shape allows
+   * while every pedestal and the player stay in frame, and centre them.
+   */
+  private fitWhole() {
+    const cam = new THREE.PerspectiveCamera(this.camera.fov, this.camera.aspect, 0.05, 140);
+    const dir = new THREE.Vector3(0, Math.cos(FAR_POLAR), Math.sin(FAR_POLAR));
+    const target = V(0, 2.85, 0.4);
+    const p = new THREE.Vector3();
+    const extent = (d: number) => {
+      cam.position.copy(target).addScaledVector(dir, d);
+      cam.lookAt(target);
+      cam.updateMatrixWorld();
+      let x = 0, y0 = Infinity, y1 = -Infinity;
+      for (const q of Engine.FIT_POINTS) {
+        p.copy(q).project(cam);
+        x = Math.max(x, Math.abs(p.x));
+        y0 = Math.min(y0, p.y);
+        y1 = Math.max(y1, p.y);
+      }
+      return { x, y0, y1 };
+    };
+    let d = WHOLE_DIST;
+    for (let pass = 0; pass < 3; pass++) {
+      let lo = 2, hi = 80;
+      for (let i = 0; i < 40; i++) {
+        d = (lo + hi) / 2;
+        const e = extent(d);
+        if (e.x <= 0.97 && e.y1 - e.y0 <= 1.9) hi = d;
+        else lo = d;
+      }
+      d = hi;
+      // centre the picture vertically
+      const e = extent(d);
+      const mid = (e.y0 + e.y1) / 2;
+      target.y += mid * d * Math.tan(((cam.fov / 2) * Math.PI) / 180);
+    }
+    this.farTarget.copy(target);
+    this.farDist = d;
+    // keep the widest view filled when the window changes shape
+    if (this.tween && this.tween.whole) {
+      const [pos, tgt] = this.wholePose();
+      this.tween.toPos.copy(pos);
+      this.tween.toTarget.copy(tgt);
+    } else if (!this.tween && this.u === 0 && store.get().started) {
+      const sph = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(this.controls.target));
+      sph.radius = this.farDist;
+      this.controls.target.copy(this.farTarget);
+      this.camera.position.setFromSpherical(sph).add(this.farTarget);
+    }
+  }
+  private wholePose(): [THREE.Vector3, THREE.Vector3] {
+    const dir = new THREE.Vector3(0, Math.cos(FAR_POLAR), Math.sin(FAR_POLAR));
+    return [this.farTarget.clone().addScaledVector(dir, this.farDist), this.farTarget.clone()];
+  }
+
   cameraPreset(p: CameraPreset, dur = 1.5) {
-    const [pos, target] = CAMS[p];
-    this.tween = { fromPos: this.camera.position.clone(), fromTarget: this.controls.target.clone(), toPos: pos.clone(), toTarget: target.clone(), t: 0, dur };
+    const [pos, target] = p === 'whole' ? this.wholePose() : CAMS[p];
+    this.tween = { fromPos: this.camera.position.clone(), fromTarget: this.controls.target.clone(), toPos: pos.clone(), toTarget: target.clone(), t: 0, dur, whole: p === 'whole' };
     this.u = this.uGoal = 0;
   }
   getZoom() {
@@ -581,7 +525,7 @@ export class Engine {
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
-    if (!store.get().started) return;
+    if (!store.get().ready) return;
     // lines/pages → pixels; a trackpad pinch arrives as a wheel with ctrlKey and small deltas
     const px = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 4 : 1);
     this.uGoal = Math.min(1, Math.max(0, this.uGoal - px * 0.0011));
@@ -609,8 +553,8 @@ export class Engine {
       sph.phi += (FAR_POLAR - sph.phi) * k;
     }
     const e = smooth(this.u);
-    this.controls.target.lerpVectors(ZOOM_FAR_TARGET, ZOOM_NEAR_TARGET, e);
-    sph.radius = ZOOM_FAR_DIST * Math.pow(ZOOM_NEAR_DIST / ZOOM_FAR_DIST, this.u);
+    this.controls.target.lerpVectors(this.farTarget, ZOOM_NEAR_TARGET, e);
+    sph.radius = this.farDist * Math.pow(ZOOM_NEAR_DIST / this.farDist, this.u);
     this.camera.position.setFromSpherical(sph).add(this.controls.target);
   }
 
@@ -637,10 +581,10 @@ export class Engine {
     if (e.target !== this.renderer.domElement) return;
     this.setPointer(e);
     this.downAt = { x: e.clientX, y: e.clientY };
-    const k = store.get().started ? this.pickControl() : null;
+    const k = store.get().ready ? this.pickControl() : null;
     if (k) {
       this.controls.enabled = false;
-      this.drag = { kind: k, x: e.clientX, y: e.clientY, moved: 0, acc: 0, speed0: store.get().speed };
+      this.drag = { kind: k, x: e.clientX, y: e.clientY, moved: 0, acc: 0 };
     }
   };
   private onDragMove = (e: PointerEvent) => {
@@ -649,9 +593,7 @@ export class Engine {
     const dx = e.clientX - d.x;
     const dy = e.clientY - d.y;
     d.moved = Math.max(d.moved, Math.hypot(dx, dy));
-    if (d.kind === 'speed') {
-      actions.setSpeed(Math.round((d.speed0 + (dx - dy) * 0.006) * 20) / 20);
-    } else if (d.kind === 'strobe') {
+    if (d.kind === 'strobe') {
       // turn through the detents (no wrap while dragging)
       const steps = Math.trunc((dx - dy) / 26) - d.acc;
       if (steps !== 0) {
@@ -661,15 +603,6 @@ export class Engine {
           actions.setStrobeDial(to);
           this.audio.click();
         }
-      }
-      d.acc += steps;
-    } else if (d.kind === 'phase') {
-      const total = dx - dy;
-      const steps = Math.trunc(total / 22) - d.acc;
-      const top = topOf(store.get().stack);
-      if (steps !== 0 && top) {
-        actions.nudgeOffset(top, steps);
-        this.audio.click();
       }
       d.acc += steps;
     }
@@ -683,7 +616,7 @@ export class Engine {
       this.downAt = null;
       return;
     }
-    if (!this.downAt) return;
+    if (!this.downAt || !store.get().ready) return;
     const moved = Math.hypot(e.clientX - this.downAt.x, e.clientY - this.downAt.y);
     this.downAt = null;
     if (moved > 5 || e.target !== this.renderer.domElement) return;
@@ -696,20 +629,10 @@ export class Engine {
     else actions.load(hit);
   };
   private pressControl(k: ControlKind) {
-    const s = store.get();
     this.audio.click();
     if (k === 'play') actions.togglePlay();
     else if (k === 'strobe') actions.stepStrobeDial(1);
-    else if (k === 'direction') actions.toggleDirection();
     else if (k === 'cover') actions.toggleLid();
-    else if (k === 'phase') {
-      const top = topOf(s.stack);
-      if (top) actions.nudgeOffset(top, 1);
-    } else if (k === 'speed') {
-      // a tap steps through the usual speeds; a drag sets any speed
-      const steps = [0.5, 1, 2];
-      actions.setSpeed(steps.find((v) => v > s.speed + 1e-6) ?? steps[0]);
-    }
   }
   private pick(): RecordId | null {
     this.raycaster.setFromCamera(this.pointer, this.camera);
@@ -729,6 +652,7 @@ export class Engine {
     const vForH = (2 * Math.atan(Math.tan(minH / 2) / this.camera.aspect) * 180) / Math.PI;
     this.camera.fov = Math.min(64, Math.max(32, vForH));
     this.camera.updateProjectionMatrix();
+    this.fitWhole();
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
     this.bloom.setSize(w, h);
@@ -827,7 +751,6 @@ export class Engine {
 
     // deck controls follow the state
     const c = this.parts.controls;
-    c.speedKnob.rotation.y = -(-Math.PI * 0.8 + (s.speed / 3) * Math.PI * 1.6);
     c.playCap.position.y = s.playing ? 0.05 : 0.075;
     (c.playRing.material as THREE.MeshBasicMaterial).color.setRGB(s.playing ? 2.2 : 0.35, s.playing ? 1.4 : 0.25, s.playing ? 0.6 : 0.15);
     const gem = s.strobe ? 0.62 + 0.18 * this.flashGlow * (running ? 1 : 0) : 0.12;
@@ -838,28 +761,12 @@ export class Engine {
       const on = i === detent;
       (p.material as THREE.MeshBasicMaterial).color.setRGB(on ? 2.4 : 0.2, on ? 1.6 : 0.14, on ? 0.8 : 0.08);
     });
-    c.lever.rotation.z += ((s.direction === 1 ? -0.42 : 0.42) - c.lever.rotation.z) * Math.min(1, dt * 10);
-    const top = topOf(s.stack);
-    const phaseTarget = top ? (s.offsets[top] / FRAMES) * Math.PI * 2 : 0;
-    c.phaseDial.rotation.y += (phaseTarget - c.phaseDial.rotation.y) * Math.min(1, dt * 10);
-
-    // the thread is a physical line on the rotor: under a running strobe it would step every
-    // flash, so it is only shown while the turntable is still (or the strobe is off)
-    if (this.threadDirty || moving) {
-      this.threadDirty = false;
-      this.updateThread(s);
-    }
-    const still = !(s.strobe && running) && !moving && s.stack.length > 0;
-    const glow = !still ? 0 : this.threadClosed ? 0.8 + 0.15 * Math.sin(this.elapsed * 1.6) : 0.4;
-    this.threadMat.opacity += (glow - this.threadMat.opacity) * Math.min(1, dt * (still ? 3 : 12));
-    this.thread.visible = this.threadMat.opacity > 0.01;
-
     if (this.pointerDirty && !this.drag) {
       this.pointerDirty = false;
-      this.hoverControl = s.started ? this.pickControl() : null;
-      actions.setHovered(this.hoverControl ? null : this.pick());
+      this.hoverControl = s.ready ? this.pickControl() : null;
+      actions.setHovered(s.ready && !this.hoverControl ? this.pick() : null);
     }
-    const cursor = this.drag || this.interacting ? 'grabbing' : this.hoverControl || s.hovered ? 'pointer' : 'grab';
+    const cursor = !s.ready ? 'default' : this.drag || this.interacting ? 'grabbing' : this.hoverControl || s.hovered ? 'pointer' : 'grab';
     if (this.renderer.domElement.style.cursor !== cursor) this.renderer.domElement.style.cursor = cursor;
 
     this.updateChips(s);
@@ -871,6 +778,9 @@ export class Engine {
       this.camera.position.lerpVectors(tw.fromPos, tw.toPos, k);
       this.controls.target.lerpVectors(tw.fromTarget, tw.toTarget, k);
       if (tw.t >= 1) this.tween = null;
+    } else if (s.started && !s.ready) {
+      // the opening move is over: now everything may be touched
+      store.set(() => ({ ready: true }));
     } else {
       this.applyZoom(dt);
     }
@@ -889,7 +799,7 @@ export class Engine {
       c.obj.position.lerpVectors(controlAnchor(k), controlTop(k), lift);
       c.obj.getWorldPosition(toCam);
       toCam.subVectors(this.camera.position, toCam);
-      c.obj.visible = s.started && Math.sin(th) * toCam.x + Math.cos(th) * toCam.z > 0.4;
+      c.obj.visible = s.ready && Math.sin(th) * toCam.x + Math.cos(th) * toCam.z > 0.4;
       if (near !== this.chipNear || hot !== this.chipHover) c.el.classList.toggle('hot', hot === k);
     }
     if (near !== this.chipNear) for (const c of this.chips.values()) c.el.classList.toggle('near', near);
