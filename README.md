@@ -6,7 +6,11 @@
 
 ---
 
-## 起動方法
+## 遊ぶ
+
+**https://yukima1211.github.io/story-records/** をブラウザで開くだけで遊べます（`gh-pages` ブランチに置いたビルドを公開しています。更新するときは `npm run build` のあと `dist/` の中身を `gh-pages` に上げ直す）。
+
+## 起動方法（手元で動かす）
 
 ```bash
 cd ~/Desktop/STORY_RECORDS
