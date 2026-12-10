@@ -1,0 +1,21 @@
+# dependencies and build output (recreated by npm install / npm run build)
+node_modules/
+dist/
+
+# macOS
+.DS_Store
+
+# local editor / tool settings
+.claude/
+.vscode/
+.idea/
+
+# environment and secrets (none today — keep it that way)
+.env
+.env.*
+*.pem
+*.key
+
+# logs
+*.log
+npm-debug.log*
